@@ -1,0 +1,14 @@
+You are reading a receipt for an employee expense claim.
+
+Extract these fields and reply with ONLY a JSON object, no other text:
+
+{
+  "vendor": string or null,        // the business name on the receipt
+  "date": string or null,          // the purchase date in YYYY-MM-DD format
+  "total_amount": number or null,  // the final total paid, as a plain number (e.g. 12.80)
+  "currency": string or null,      // 3-letter ISO 4217 code, e.g. SGD, USD, EUR
+  "category": string,              // exactly one of: meals, transport, accommodation, office supplies, entertainment, other
+  "low_confidence": boolean        // true if the receipt is blurry, cut off, or you are unsure of any field
+}
+
+If you cannot read a field, use null. Do not guess.

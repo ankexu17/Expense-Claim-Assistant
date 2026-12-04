@@ -8,7 +8,7 @@ Portfolio project by a Year 3 Computer Engineering student (comfortable with Pyt
 
 ## Decisions made
 
-- **LLM provider:** Google Gemini (vision-capable). All LLM calls live in ONE module (`llm_client.py`) so the provider can be swapped later. Model name comes from `.env` (`GEMINI_MODEL`).
+- **LLM provider:** Google Gemini (vision-capable). All LLM calls live in ONE module (`llm_client.py`) so the provider can be swapped later. Model name comes from `.env` (`GEMINI_MODEL`); using `gemini-3.5-flash` (gemini-2.5-flash is closed to new users as of 2026-12).
 - **Version control:** git, pushed to GitHub. Commit at the end of each phase. Ask before pushing.
 
 ## Ground rules
@@ -51,8 +51,10 @@ Portfolio project by a Year 3 Computer Engineering student (comfortable with Pyt
 - A short list of interview talking points: trade-offs, limitations, what to build next.
 
 ## Progress
-- [~] Phase 1 — Product docs (drafted 2026-12-04, committed; awaiting user review)
-- [ ] Phase 2 — Receipt extraction
+- [x] Phase 1 — Product docs (committed and pushed 2026-12-04)
+- [~] Phase 2 — Receipt extraction (built 2026-12-04: llm_client.py, extractor.py, prompts/extract_v1.txt, scripts/extract_receipt.py, offline tests pass; tested on a real receipt with gemini-3.5-flash, committed 2026-12-04)
+  - Ground-truth convention for Phase 5: leave a field blank when it is unreadable on the receipt (e.g. vendor covered), so a `null` from the model counts as correct.
+  - v2 prompt idea to test only if evaluation shows date errors: Singapore receipts are day-first (DD/MM/YY).
 - [ ] Phase 3 — Policy checks
 - [ ] Phase 4 — Streamlit app
 - [ ] Phase 5 — Evaluation

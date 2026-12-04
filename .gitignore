@@ -1,0 +1,23 @@
+# Secrets — never commit API keys
+.env
+
+# Receipt images and PDFs — real personal/financial data, never commit
+tests/receipts/*
+!tests/receipts/.gitkeep
+uploads/
+
+# Local database
+*.db
+*.sqlite
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

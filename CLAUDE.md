@@ -1,61 +1,88 @@
-# AI Expense Claim Assistant — Project Brief
+# AI Spend & Split Assistant — Project Brief
 
-Portfolio project by a Year 3 Computer Engineering student (comfortable with Python, SQL, Java) aiming for fintech product management / business analyst roles. The project is on their resume, so the finished work must genuinely match these bullets:
+(Working title. Repo/folder is still named `expense-claim-assistant`.)
 
-- Defined requirements and mapped the claim review process for an AI tool that automates receipt data entry and expense policy checks for finance teams; prototyped the interface in Figma
-- Built the tool with Python, Streamlit and an LLM API to extract vendor, date, amount and category from receipts and flag policy breaches such as duplicate and over-limit claims
-- Wrote test cases for 30 receipts and iterated on prompts, raising field-extraction accuracy from X% to Y%
+Portfolio project by a Year 3 Computer Engineering student (comfortable with Python, SQL, Java) aiming for fintech product management / business analyst roles. The project is on their resume, so the finished work must genuinely match the resume bullets.
 
-## Decisions made
+## Product (pivoted 2026-12-04)
+
+A **personal** mobile-friendly app for one user (the owner) and their friends:
+1. **Track spending** — snap a receipt, the app logs vendor, date, amount, category; see spending by category / vendor / month against personal monthly budgets.
+2. **Split bills with friends** — one person pays, snaps the receipt, assigns each line item to whoever ate it (or splits shared items). Each person pays for their own items plus a proportional share of service charge and GST, rounded so the shares add up exactly to the total paid. The app tracks who owes whom until settled.
+
+Originally this was a B2B expense-claim tool for finance teams (claim review, expense policy). The user dropped that framing; do not reintroduce finance-team / claim-approval features.
+
+### Product decisions
+- **Single user, no logins.** Friends are just names on a bill. The owner records bills they paid (friends owe them) and bills a friend paid (owner owes the friend), and marks debts settled.
+- **Owner's spending = owner's share only.** If the owner pays SGD 59.36 but ate SGD 17.39 of it, spending is 17.39; the rest is money owed back, not spending.
+- **Split rule:** charges (service charge, GST, other fees/discounts) are allocated in proportion to each person's item subtotal, using the amounts printed on the receipt (not recomputed from rates). Rounding uses the largest-remainder method so shares sum exactly to the total.
+- **Mobile-first** for capture/split screens; deploy to Streamlit Community Cloud as a private app with the API key in Streamlit Secrets.
+- **Home currency SGD.** Foreign-currency receipts are flagged, not converted (v1).
+
+## Draft resume bullets (user to finalise — must match the finished work)
+
+- Defined requirements and mapped the shared-bill workflow for an AI app that turns receipt photos into a personal spending log and itemised bill splits among friends; prototyped the mobile interface in Figma
+- Built the app with Python, Streamlit and an LLM API to extract vendor, date, total, category and line items from receipts, split bills by who ate what with service charge and GST allocated to the cent, and track spending against monthly budgets
+- Wrote test cases for 30 receipts and iterated on prompts, raising field-extraction accuracy from X% to Y% and line-item accuracy from A% to B%
+
+## Technical decisions
 
 - **LLM provider:** Google Gemini (vision-capable). All LLM calls live in ONE module (`llm_client.py`) so the provider can be swapped later. Model name comes from `.env` (`GEMINI_MODEL`); using `gemini-3.5-flash` (gemini-2.5-flash is closed to new users as of 2026-12).
-- **Version control:** git, pushed to GitHub. Commit at the end of each phase. Ask before pushing.
+- **Database:** SQLite, with all DB access in ONE module (`db.py`) so it can be swapped for hosted Postgres later (Streamlit Cloud's disk is not persistent).
+- **Rules are deterministic Python, not the LLM:** splitting maths, budget checks, duplicate detection.
+- **Version control:** git, pushed to GitHub (`origin` = github.com/ankexu17/Expense-Claim-Assistant). Commit at the end of each phase. Ask before pushing.
 
 ## Ground rules
 
 - **Never fabricate results.** Accuracy numbers must come from real evaluation runs on the user's real receipts. The user updates the resume with whatever the actual numbers are.
 - Keep code simple and readable. The user must explain every part in interviews, so briefly explain key design decisions as you go.
 - Work in phases. Stop at the end of each phase so the user can test and ask questions before moving on.
-- API keys go in `.env`, which is in `.gitignore`. Never commit keys or receipt images.
+- API keys go in `.env`, which is in `.gitignore`. Never commit keys or receipt images. Never use a token/key the user pastes in chat; tell them to revoke it.
 
 ## Phases
 
-### Phase 1 — Product docs (the PM part)
-- `docs/requirements.md`: problem statement, users (employee submitting a claim, finance reviewer), user stories, functional and non-functional requirements, in/out of scope, success metrics.
-- `docs/claim-review-process.md`: current-state vs future-state claim review flow as Mermaid diagrams, showing where the tool saves time and reduces errors.
-- `docs/figma-spec.md`: screen-by-screen spec (upload, review/edit extracted fields, flagged claims, reviewer dashboard) with layout, components and states, detailed enough for the user to build the prototype in Figma themself.
+### Phase 1 — Product docs (the PM part) — redo for the personal app
+- `docs/requirements.md`: problem, user (owner) and friends, user stories, functional / non-functional requirements, in/out of scope, success metrics.
+- `docs/process-map.md`: current-state vs future-state flows (tracking spending; splitting a bill and getting paid back) as Mermaid diagrams, showing where the app saves time and reduces errors.
+- `docs/figma-spec.md`: mobile screen-by-screen spec (capture, review fields + items, assign items to people, split summary, balances / settle up, spending dashboard) with layout, components and states.
 
-### Phase 2 — Receipt extraction
-- Accept receipt images (JPG/PNG) and PDFs.
-- Send to a vision-capable LLM and return structured JSON: vendor, date (ISO format), total amount, currency, category (fixed list: meals, transport, accommodation, office supplies, entertainment, other), plus an "unreadable/low confidence" flag.
-- Validate output with pydantic; handle malformed responses with a retry.
-- Keep prompts in versioned files (`prompts/extract_v1.txt`, v2...) to iterate and compare.
+### Phase 2 — Receipt extraction (done for main fields) → extend to line items
+- Done: JPG/PNG/PDF in; vendor, date (ISO), total, currency, category, low-confidence flag; pydantic validation; one retry; versioned prompts.
+- Extend schema: line items (name, quantity, price), subtotal, service charge, tax (GST), other charges/discounts. Update `prompts/extract_v1.txt` (no evaluation has been run yet, so v1 is redefined rather than versioned).
 
-### Phase 3 — Policy checks (deterministic Python rules, not the LLM)
-- Rules in `policy.yaml`: per-category spending limits, duplicate claims (same vendor + date + amount, and identical image hash), dates in the future or outside the claim period, missing required fields, disallowed categories.
-- Every flag carries a plain-English reason a finance reviewer can read.
+### Phase 3 — Rules (deterministic Python)
+- `splitter.py`: assign items to people (incl. shared items), allocate charges proportionally, largest-remainder rounding, shares sum exactly to total.
+- Checks with plain-English reasons: monthly category budgets (`budgets.yaml`), duplicate receipt (file hash; vendor + date + amount), future date, missing fields, items + charges don't add up to the total (catches extraction errors), foreign currency.
+- Replaces the old claim-policy code (`policy.py` / `policy.yaml`, never committed).
+- pytest unit tests for every rule and the splitter.
 
-### Phase 4 — Streamlit app
-- Employee view: upload receipt, see extracted fields, correct them, submit claim.
-- Reviewer view: table of claims with status and flags, filter by flag type, approve/reject, export to CSV.
-- Store claims in SQLite.
+### Phase 4 — Streamlit app (mobile-first)
+- Scan: upload/take photo → review and correct fields and items → choose "Just me" or "Split".
+- Split: add friends, assign items, see each person's share, copyable "you owe me" message.
+- Balances: who owes whom, mark settled.
+- Spending: by category / vendor / month vs budgets; CSV export.
+- SQLite via `db.py`.
 
 ### Phase 5 — Evaluation
-- `tests/receipts/` for 30 receipt photos, plus `tests/ground_truth.csv` filled in by hand.
-- `scripts/evaluate.py`: runs extraction on all receipts, compares each field to ground truth (normalising dates, amounts, vendor name variations), reports per-field and overall accuracy, and lists the failures.
+- `tests/receipts/` (30 real receipts) + hand-filled ground truth: `tests/ground_truth.csv` (main fields) and line items for restaurant receipts.
+- `scripts/evaluate.py`: per-field and overall accuracy, line-item accuracy, list of failures; normalise dates, amounts, vendor variants.
 - Save every run with its prompt version to `results/` for a real before/after history.
-- pytest unit tests for the policy rules.
 
-### Phase 6 — Polish
-- README with screenshots, setup steps, an architecture diagram and the evaluation results table.
-- A short list of interview talking points: trade-offs, limitations, what to build next.
+### Phase 6 — Deploy
+- Streamlit Community Cloud, private app, invited viewers only, key in Secrets; test on phone ("Add to Home Screen").
+
+### Phase 7 — Polish
+- README with screenshots, setup, architecture diagram, evaluation results table, live demo note.
+- Interview talking points: trade-offs, limitations, what to build next.
 
 ## Progress
-- [x] Phase 1 — Product docs (committed and pushed 2026-12-04)
-- [~] Phase 2 — Receipt extraction (built 2026-12-04: llm_client.py, extractor.py, prompts/extract_v1.txt, scripts/extract_receipt.py, offline tests pass; tested on a real receipt with gemini-3.5-flash, committed 2026-12-04)
-  - Ground-truth convention for Phase 5: leave a field blank when it is unreadable on the receipt (e.g. vendor covered), so a `null` from the model counts as correct.
+- [~] Phase 1 — Rewritten for the personal app and committed 2026-12-04 (requirements.md, process-map.md [renamed from claim-review-process.md], figma-spec.md mobile); awaiting user review; not yet pushed.
+  - Category list proposed in requirements F3 (adds groceries, shopping) — confirm in Phase 2.
+- [~] Phase 2 — Main-field extraction committed and pushed (d85ad5e), tested on a real receipt. Line items still to add.
+  - Ground-truth convention: leave a field blank when it is unreadable on the receipt (e.g. vendor covered), so a `null` from the model counts as correct.
   - v2 prompt idea to test only if evaluation shows date errors: Singapore receipts are day-first (DD/MM/YY).
-- [ ] Phase 3 — Policy checks
+- [ ] Phase 3 — Rules (old claim-policy draft in policy.py / policy.yaml / tests/test_policy.py / scripts/check_receipts.py committed for history, to be replaced)
 - [ ] Phase 4 — Streamlit app
 - [ ] Phase 5 — Evaluation
-- [ ] Phase 6 — Polish
+- [ ] Phase 6 — Deploy
+- [ ] Phase 7 — Polish

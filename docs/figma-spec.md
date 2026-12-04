@@ -1,310 +1,325 @@
-# Figma Prototype Spec — AI Expense Claim Assistant
+# Figma Prototype Spec — AI Spend & Split Assistant (mobile)
 
-A screen-by-screen spec for building the clickable prototype in Figma. It maps to the user stories in [requirements.md](requirements.md) (IDs like **E2**, **R3**) and to what the Streamlit app will actually build in Phase 4, so the prototype and the real tool match.
+Screen-by-screen spec for a clickable **mobile** prototype in Figma. Story IDs (**C1**, **S3**, …) refer to [requirements.md](requirements.md). The screens match what the Streamlit app will build in Phase 4, so the prototype and the real app line up.
 
 ---
 
 ## 0. Setup and design system
 
 ### Frames
-| Frame | Size | Used for |
+| Frame | Size | Notes |
 |---|---|---|
-| Desktop | 1440 × 1024 | All screens (primary) |
-| Mobile (optional) | 390 × 844 | Screens 1–3 only — employees often submit from a phone |
+| iPhone 14/15 | 390 × 844 | All screens. Safe areas: 47 px top, 34 px bottom. |
 
-Layout grid (desktop): 12 columns, 80 px margins, 24 px gutters. Use **Auto Layout** on every card, row and form so components resize cleanly.
+Layout: single column, 16 px side margins, 8 px spacing grid. Use **Auto Layout** everywhere. Minimum tap target **44 × 44 px** (used one-handed at a restaurant table).
 
-### Colour tokens
-Create these as Figma **colour styles** so you can change them in one place.
+### Navigation
+**Bottom tab bar** (fixed, 4 tabs, icon + label): **Home** · **Scan** (centre, larger, filled primary circle) · **Balances** · **Spending**.
 
+### Colour tokens (Figma colour styles)
 | Token | Hex | Use |
 |---|---|---|
-| `primary` | `#2563EB` | Primary buttons, links, active tab |
+| `primary` | `#0F766E` (teal) | Main buttons, active tab, links |
+| `primary-soft` | `#CCFBF1` | Selected chips, highlights |
 | `text` | `#111827` | Body text |
 | `text-muted` | `#6B7280` | Labels, helper text |
-| `surface` | `#FFFFFF` | Cards, page |
-| `surface-alt` | `#F3F4F6` | Page background, table header |
-| `border` | `#E5E7EB` | Card and input borders |
-| `success` | `#16A34A` / bg `#DCFCE7` | Approved status, "no flags" |
-| `warning` | `#D97706` / bg `#FEF3C7` | Low-confidence, soft policy warnings |
-| `danger` | `#DC2626` / bg `#FEE2E2` | Rejected status, policy breaches, errors |
-| `info` | `#2563EB` / bg `#DBEAFE` | Submitted status, AI-filled marker |
+| `surface` | `#FFFFFF` | Cards |
+| `surface-alt` | `#F3F4F6` | Page background |
+| `border` | `#E5E7EB` | Card / input borders |
+| `owed-to-me` | `#16A34A` / bg `#DCFCE7` | Friends owe me (positive) |
+| `i-owe` | `#DC2626` / bg `#FEE2E2` | I owe (negative) |
+| `warning` | `#D97706` / bg `#FEF3C7` | Low confidence, doesn't add up, over budget |
 
-> Status is never shown by colour alone — every badge also has a text label and an icon (accessibility).
+> Never colour alone: "owes you" / "you owe" text and +/− signs always accompany green/red.
 
-### Type styles (font: Inter)
+### Person colours
+Each friend gets an avatar colour (initials in a circle) used on their item chips — e.g. You `#0F766E`, A `#7C3AED`, B `#DB2777`, C `#2563EB`, D `#EA580C`. Makes "who ate what" scannable.
+
+### Type (Inter)
 | Style | Size / weight | Use |
 |---|---|---|
-| `H1` | 28 / Semibold | Page titles |
-| `H2` | 20 / Semibold | Card titles |
-| `Body` | 14 / Regular | Default text, table cells |
-| `Label` | 12 / Medium, `text-muted` | Field labels, column headers |
-| `Mono` | 14 / Regular (JetBrains Mono) | Amounts, claim IDs |
+| `Title` | 24 / Semibold | Screen titles |
+| `Amount-L` | 32 / Semibold, tabular figures | Big totals |
+| `Heading` | 17 / Semibold | Card titles |
+| `Body` | 15 / Regular | Default |
+| `Caption` | 13 / Regular, `text-muted` | Labels, breakdowns |
 
-Spacing scale: 4, 8, 12, 16, 24, 32. Corner radius: 8 (cards, inputs), 999 (badges).
+Radius: 12 (cards), 10 (inputs/buttons), 999 (chips, avatars).
 
-### Components to build first
-Build each as a Figma **component with variants**, then reuse them on every screen.
-
+### Components (build with variants)
 | Component | Variants / properties |
 |---|---|
-| **Top bar** | Logo text "Expense Claim Assistant" · tab switcher `Employee` / `Reviewer` (property: active tab) |
-| **Button** | `type`: primary / secondary / danger / ghost · `state`: default / hover / disabled / loading |
-| **Text input** | `state`: default / focused / filled / error / disabled · `ai-filled`: true / false (shows small ✨ "AI" tag at right) |
-| **Select (dropdown)** | Same states as input; used for category and currency |
-| **Date input** | Same states; placeholder `YYYY-MM-DD` |
-| **Badge (status)** | Submitted (info) · Approved (success) · Rejected (danger) |
-| **Flag chip** | `type`: Duplicate · Over limit · Date issue · Missing field · Disallowed category · Low confidence · No flags — each with icon + label; danger colours except Low confidence (warning) and No flags (success) |
-| **Alert banner** | `type`: info / warning / danger / success · has icon, title, body text, optional action link |
-| **Flag reason row** | Flag chip + one line of plain-English reason text |
-| **File drop zone** | `state`: empty / drag-over / uploading / uploaded / error |
-| **Table row** | `state`: default / hover / selected · `flagged`: true / false |
+| **Tab bar** | `active`: home / scan / balances / spending |
+| **Button** | `type`: primary / secondary / ghost / danger · `state`: default / pressed / disabled / loading · full-width by default |
+| **Text field** | `state`: default / focused / error · `ai-filled`: true/false (✨ tag) |
+| **Item row** | name, qty, price · `state`: default / editing / warning · optional assigned-avatars slot |
+| **Avatar** | initials + colour · `size`: 24 / 32 / 40 · `selected`: true/false |
+| **Person chip** | avatar + name · `selected`: true/false |
+| **Share card** | person, items list, items subtotal, charges share, total, [Copy message] |
+| **Balance row** | avatar, name, amount, "owes you" / "you owe" · `state`: open / settled |
+| **Alert** | info / warning / success · icon, text, optional action |
+| **Budget bar** | category, spent / budget, progress bar · `state`: ok / near (≥ 80%) / over |
+| **Segmented control** | 2 options (e.g. Just me / Split) |
 | **Toast** | success / error |
 
 ---
 
-## 1. Screen: Upload receipt (Employee)
+## 1. Home
 
-**Stories:** E1 · **Purpose:** get the receipt in with as little effort as possible.
+**Stories:** B1, T2, T3 · **Purpose:** one glance at money owed and this month's spending; fastest route to Scan.
 
-### Layout (desktop)
 ```
-┌──────────────────────────────────────────────────────────────┐
-│ Expense Claim Assistant        [ Employee ] [ Reviewer ]     │ ← Top bar
-├──────────────────────────────────────────────────────────────┤
-│  New expense claim                                     (H1)  │
-│  Upload a receipt and we'll fill in the details.  (muted)    │
-│                                                              │
-│  Your name   [______________________]                        │
-│                                                              │
-│  ┌────────────────────────────────────────────────────────┐  │
-│  │                     ⬆ (icon)                           │  │
-│  │      Drag a receipt here, or  [Browse files]           │  │ ← File drop zone
-│  │           JPG, PNG or PDF · max 10 MB                  │  │   (centre column,
-│  └────────────────────────────────────────────────────────┘  │    8 of 12 cols)
-│                                                              │
-│                                   [ Extract details → ]      │ ← Primary button
-└──────────────────────────────────────────────────────────────┘
+┌────────────────────────────┐
+│ Hi there 👋         [⚙]    │
+│                            │
+│ ┌────────────────────────┐ │
+│ │ Friends owe you        │ │
+│ │ SGD 64.36       (green)│ │
+│ │ You owe  SGD 12.00 (red)│ │
+│ │ [ See balances → ]     │ │
+│ └────────────────────────┘ │
+│ ┌────────────────────────┐ │
+│ │ December spending      │ │
+│ │ SGD 412.80             │ │
+│ │ ▓▓▓▓▓▓▓▓░░ Meals 92%   │ │ ← top 2 budget bars
+│ │ ▓▓▓░░░░░░░ Transport   │ │
+│ └────────────────────────┘ │
+│ Recent                     │
+│ 🍝 Pasta Bar · split · 14 Dec  17.39 │
+│ 🚕 Grab · just me · 13 Dec    12.40 │
+│                            │
+│ [ Home ][ (Scan) ][ Bal ][ Spend ] │
+└────────────────────────────┘
 ```
+States: **first use** (empty cards → "Scan your first receipt" big button) · **normal** · **over budget** (budget bar `over`, warning text).
 
-### Components
-Top bar (Employee active) · H1 + muted subtitle · Text input "Your name" · File drop zone · Primary button "Extract details".
+---
 
-### States
+## 2. Scan
+
+**Stories:** C1 · **Purpose:** get the receipt in.
+
+```
+┌────────────────────────────┐
+│ Scan a receipt             │
+│ ┌────────────────────────┐ │
+│ │                        │ │
+│ │      📷                │ │
+│ │  [ Take photo ]        │ │ ← primary, opens camera
+│ │  [ Upload file ]       │ │ ← secondary: JPG, PNG, PDF
+│ │                        │ │
+│ └────────────────────────┘ │
+│ Tip: lay the receipt flat, │
+│ include the whole thing.   │
+└────────────────────────────┘
+```
 | State | What the user sees |
 |---|---|
-| **Empty** (default) | Drop zone empty; "Extract details" button **disabled**. |
-| **Drag-over** | Drop zone border turns `primary`, dashed → solid, background `info` bg. |
-| **File selected** | Drop zone shows thumbnail (or PDF icon), file name, size, and an ✕ to remove. Button enabled. |
-| **Extracting (loading)** | Button shows spinner + "Reading receipt…"; drop zone disabled. Add a muted line: "This usually takes a few seconds." |
-| **Error — wrong file type** | Danger alert: "We can only read JPG, PNG or PDF files." Drop zone `error` state. |
-| **Error — extraction failed** | Warning alert: "We couldn't read this receipt automatically. You can enter the details yourself." with link "Enter manually →" (goes to Screen 2 with empty fields). |
+| **Empty** | As above. |
+| **Photo taken** | Thumbnail, [Retake] [Use photo]. |
+| **Reading** | Thumbnail dimmed, spinner, "Reading receipt… usually a few seconds." |
+| **Wrong file type** | Alert: "Use a photo, JPG, PNG or PDF." |
+| **Couldn't read** | Warning alert: "Couldn't read this receipt automatically." [Enter manually] |
 
-**Prototype links:** "Extract details" → (Smart Animate, 300 ms) → Loading state → (After delay 1500 ms) → Screen 2.
+Prototype: Take photo → Photo taken → Use photo → Reading (after delay 1500 ms) → Screen 3.
 
 ---
 
-## 2. Screen: Review & edit extracted fields (Employee)
+## 3. Review receipt
 
-**Stories:** E2, E3, E4, E5 · **Purpose:** employee confirms the AI's work, fixes mistakes, sees policy warnings, submits.
+**Stories:** C2, C3, C4, S1 · **Purpose:** confirm what the AI read, fix mistakes, choose Just me or Split.
 
-### Layout (desktop) — two columns
 ```
-┌──────────────────────────────────────────────────────────────┐
-│ Top bar                                                      │
-├──────────────────────────────────────────────────────────────┤
-│ ← Back      Check your claim details                   (H1)  │
-│ [⚠ Low confidence banner — only in that state]               │
-│ ┌─────────────────────────┐  ┌────────────────────────────┐  │
-│ │                         │  │ Extracted details    (H2)  │  │
-│ │   Receipt preview       │  │ Vendor    [Starbucks   ✨] │  │
-│ │   (image, zoomable)     │  │ Date      [2026-11-28  ✨] │  │
-│ │                         │  │ Amount    [12.80       ✨] │  │
-│ │   5 of 12 cols          │  │ Currency  [SGD ▾       ✨] │  │
-│ │                         │  │ Category  [Meals ▾     ✨] │  │
-│ │                         │  │ Note (optional) [_______]  │  │
-│ │                         │  ├────────────────────────────┤  │
-│ │                         │  │ Policy check         (H2)  │  │
-│ │                         │  │ ✅ No issues found         │  │
-│ │                         │  │   — or —                   │  │
-│ │                         │  │ ⛔ Over limit: Meals limit │  │
-│ │                         │  │   is 50.00; this is 72.40  │  │
-│ │                         │  ├────────────────────────────┤  │
-│ │                         │  │ [Cancel]   [Submit claim]  │  │
-│ └─────────────────────────┘  └────────────────────────────┘  │
-└──────────────────────────────────────────────────────────────┘
+┌────────────────────────────┐
+│ ← Review          [🖼 View]│ ← opens receipt image full-screen
+│ [⚠ Hard to read — check every field]  (only if low confidence)
+│ Vendor   [Pasta Bar      ✨]│
+│ Date     [2025-12-14     ✨]│
+│ Category [Meals ▾        ✨]│
+│ ─ Items ─────────────────  │
+│ Puttanesca        1  14.50 │
+│ Pink Salmon       1  18.50 │
+│ Creamy Chicken    1  16.50 │
+│ [+ Add item]               │
+│ ─ Charges ───────────────  │
+│ Service charge       4.95  │
+│ GST                  4.91  │
+│ ─────────────────────────  │
+│ Total  SGD          59.36  │
+│ ✅ Items + charges = total │  ← or ⚠ "Items + charges = 57.86, total 59.36 (1.50 missing)"
+│                            │
+│ [ Just me | Split  ]       │ ← segmented control
+│ [ Continue ]               │
+└────────────────────────────┘
 ```
-
-Receipt preview on the left lets the employee compare the image to the fields side by side — this is the whole point of the screen.
-
-### Components
-Receipt preview card · Text inputs (vendor, amount) · Date input · Selects (currency, category) · Textarea "Note" · Policy check card containing Flag reason rows · Alert banner · Buttons.
-
-### Field details
-| Field | Control | Format / validation |
-|---|---|---|
-| Vendor | Text input | Required |
-| Date | Date input | `YYYY-MM-DD`; required |
-| Amount | Text input, right-aligned, Mono | Number, 2 decimals, > 0; required |
-| Currency | Select | ISO code (SGD, USD, EUR, …) |
-| Category | Select | Exactly: Meals, Transport, Accommodation, Office supplies, Entertainment, Other |
-| Note | Textarea | Optional; placeholder "Add a reason if this claim is over the limit" |
-
-### States
 | State | What the user sees |
 |---|---|
-| **AI-filled** (default) | Every field shows the ✨ AI tag. Helper text under the card: "Filled in automatically — please check each field." |
-| **Edited field** | When the user changes a field, its ✨ tag disappears (shows it's now user-entered). |
-| **Low confidence** | Warning banner at top: "⚠ This receipt was hard to read. Please check every field carefully." Uncertain/empty fields get `warning` border. |
-| **Validation error** | Field in `error` state with message below, e.g. "Amount must be a number greater than 0." Submit disabled. |
-| **No policy issues** | Policy card shows success row "✅ No issues found". |
-| **Policy warnings** | One Flag reason row per flag (see Screen 3 for reason wording). Submit still **enabled** — employee can submit with a note; the reviewer decides. |
-| **Submitting** | Submit button loading. |
-| **Submitted** | Success toast "Claim #0042 submitted" → returns to Screen 1 empty. |
-
-**Prototype links:** Make two copies of this frame — "clean" and "flagged" — so you can demo both paths. Submit → toast overlay → Screen 1.
+| **AI-filled** | ✨ on every field; caption "Filled in automatically — please check." |
+| **Edited** | ✨ disappears on edited fields; tap an item row → inline edit (name, qty, price) or swipe left → Delete. |
+| **Low confidence** | Warning banner at top. |
+| **Doesn't add up** | Warning row with the gap; Continue still enabled (receipt may have unlisted items). |
+| **Duplicate** | Warning: "Looks like Pasta Bar, 14 Dec, SGD 59.36 — already logged on 14 Dec." [View] [Log anyway] |
+| **Foreign currency** | Info: "This receipt is in MYR. It won't count toward your SGD budgets." |
+| **Just me → Continue** | Saves; toast "Logged SGD 59.36 to Meals"; → Home. |
+| **Split → Continue** | → Screen 4. |
 
 ---
 
-## 3. Screen: Flagged claim detail (Reviewer)
+## 4. Who's at the table
 
-**Stories:** R3, R4, R5 · **Purpose:** reviewer understands why a claim was flagged and decides.
+**Stories:** S2, S6 · **Purpose:** pick people and who paid.
 
-Opens as a **side panel** (right-hand drawer, 560 px wide) over the Reviewer dashboard when a row is clicked, so the reviewer never loses their place in the list.
-
-### Layout
 ```
-                          ┌──────────────────────────────────┐
-  (dashboard dimmed        │ Claim #0042            [✕]       │
-   behind overlay)         │ Submitted · by Alex Tan          │
-                          │ ┌──────────────────────────────┐ │
-                          │ │ ⛔ 2 policy flags             │ │ ← Danger alert
-                          │ │ ⛔ Over limit                 │ │
-                          │ │  Meals limit is SGD 50.00;    │ │
-                          │ │  this claim is SGD 72.40      │ │
-                          │ │  (SGD 22.40 over).            │ │
-                          │ │ ⛔ Possible duplicate          │ │
-                          │ │  Same vendor, date and amount │ │
-                          │ │  as claim #0031 (approved     │ │
-                          │ │  2026-11-30). [View #0031]    │ │
-                          │ └──────────────────────────────┘ │
-                          │ Details                          │
-                          │  Vendor   Din Tai Fung           │
-                          │  Date     2026-11-28             │
-                          │  Amount   SGD 72.40              │
-                          │  Category Meals                  │
-                          │  Note     "Client dinner, 2 pax" │
-                          │  AI vs submitted: Amount edited  │
-                          │   (AI read 72.40 → kept)         │
-                          │ [Receipt thumbnail — click zoom] │
-                          │                                  │
-                          │ [ Reject ]          [ Approve ]  │
-                          └──────────────────────────────────┘
+┌────────────────────────────┐
+│ ← Who was there?           │
+│ (Y) You  ✓                 │ ← always included
+│ Recent                     │
+│ (A) Alex ✓  (B) Bea ✓      │ ← person chips, tap to toggle
+│ (C) Chen ✓  (D) Dan        │
+│ [+ Add someone] [______]   │
+│                            │
+│ Who paid?                  │
+│ ( • You )  ( Alex ) ( Bea ) ( Chen ) │ ← single select
+│                            │
+│ [ Assign items → ]         │ ← disabled until ≥ 2 people
+└────────────────────────────┘
 ```
+States: **no friends yet** (only the add field) · **name already exists** (error "Alex is already in your list") · **< 2 people** (button disabled, caption "Add at least one friend").
 
-### Example reason text (use these exact patterns in the prototype)
-| Flag | Reason template |
-|---|---|
-| Over limit | "{Category} limit is {cur} {limit}; this claim is {cur} {amount} ({cur} {diff} over)." |
-| Duplicate (fields) | "Same vendor, date and amount as claim #{id} (submitted {date})." |
-| Duplicate (file) | "This exact receipt file was already uploaded in claim #{id}." |
-| Date in future | "Receipt date {date} is in the future." |
-| Outside claim period | "Receipt date {date} is outside the claim period ({start} to {end})." |
-| Missing field | "Required field '{field}' is missing." |
-| Disallowed category | "Category '{category}' is not claimable under the current policy." |
-| Low confidence | "The AI could not read this receipt clearly; check fields against the image." |
+---
 
-### States
+## 5. Assign items
+
+**Stories:** S3 · **Purpose:** tap who ate each item. The core interaction — prototype it carefully.
+
+```
+┌────────────────────────────┐
+│ ← Who had what?    2 of 3 assigned │
+│ Tap a person, then tap their items │
+│ [(Y)] [(A)•] [(B)] [(C)]   │ ← person selector (A selected)
+│ ┌────────────────────────┐ │
+│ │ Puttanesca      14.50  │ │
+│ │                  (A)   │ │ ← assigned avatar(s)
+│ ├────────────────────────┤ │
+│ │ Pink Salmon     18.50  │ │
+│ │                  (B)   │ │
+│ ├────────────────────────┤ │
+│ │ Creamy Chicken  16.50  │ │
+│ │   ⚠ Not assigned       │ │
+│ └────────────────────────┘ │
+│ [ Split evenly among everyone ] │ ← shortcut
+│ [ See shares → ]           │ ← disabled until all assigned
+└────────────────────────────┘
+```
+**Interaction:** select a person, tap an item → their avatar is added to that item (tap again to remove). An item with 2+ avatars is **shared** and shows caption "Shared by 2 · 7.25 each".
+
 | State | What the user sees |
 |---|---|
-| **Flagged** | Danger alert listing every flag reason. |
-| **Clean** | Success alert "✅ No policy flags." |
-| **Reject clicked** | Inline textarea appears: "Reason for rejection (required)" + [Confirm reject]. |
-| **Approved / Rejected** | Buttons replaced by status badge + "Decided {date}". Toast confirms. |
+| **Unassigned items** | Warning caption on each; header counter; See shares disabled. |
+| **Shared item** | Multiple avatars + "Shared by n · x each". |
+| **All assigned** | Counter turns green "All assigned"; button enabled. |
 
 ---
 
-## 4. Screen: Reviewer dashboard
+## 6. Split summary
 
-**Stories:** R1, R2, R5, R6 · **Purpose:** see everything, triage by flag, act, export.
+**Stories:** S4, S5, S7 · **Purpose:** show each share with its breakdown, send messages, save.
 
-### Layout (desktop)
 ```
-┌──────────────────────────────────────────────────────────────┐
-│ Top bar (Reviewer active)                                    │
-├──────────────────────────────────────────────────────────────┤
-│ Claims to review                                  (H1)       │
-│ ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐              │
-│ │Submitted│ │ Flagged │ │Approved │ │Rejected │  ← Summary   │
-│ │   12    │ │    5    │ │   30    │ │    3    │    cards     │
-│ └─────────┘ └─────────┘ └─────────┘ └─────────┘              │
-│                                                              │
-│ Status [All ▾]  Flag type [All ▾]  🔍 Search vendor   [⬇ Export CSV] │
-│ ┌──────────────────────────────────────────────────────────┐ │
-│ │ ID  │Employee│Vendor     │Date      │Amount│Cat.  │Status│Flags          │
-│ │0042 │Alex T. │Din Tai Fung│2026-11-28│72.40│Meals │Subm. │⛔Over ⛔Dup   │
-│ │0041 │Sam L.  │Grab       │2026-11-27│18.50│Transp│Subm. │✅ None        │
-│ │0040 │Alex T. │Unknown    │2026-11-26│  —  │Other │Subm. │⚠ Low conf ⛔Missing│
-│ │ …                                                         │ │
-│ └──────────────────────────────────────────────────────────┘ │
-│ Showing 1–20 of 50                              ‹ 1 2 3 ›    │
-└──────────────────────────────────────────────────────────────┘
+┌────────────────────────────┐
+│ ← Shares       Total 59.36 │
+│ ┌────────────────────────┐ │
+│ │ (A) Alex      SGD 17.39│ │ ← Share card
+│ │ Puttanesca      14.50  │ │
+│ │ Service & GST    2.89  │ │
+│ │ [ Copy message ]       │ │
+│ └────────────────────────┘ │
+│ ┌────────────────────────┐ │
+│ │ (B) Bea       SGD 22.18│ │
+│ │ Pink Salmon     18.50  │ │
+│ │ Service & GST    3.68  │ │
+│ │ [ Copy message ]       │ │
+│ └────────────────────────┘ │
+│ ┌────────────────────────┐ │
+│ │ (Y) You       SGD 19.79│ │ ← logged as your spending
+│ └────────────────────────┘ │
+│ ✅ Shares add up to 59.36   │
+│ ⓘ How is this calculated?  │ ← expands: proportional charges + rounding
+│ [ Save split ]             │
+└────────────────────────────┘
 ```
+**Message preview (copied text):**
+> Pasta Bar, 14 Dec 🍝 — you had Puttanesca (14.50) + service & GST (2.89) = **SGD 17.39**. PayNow me when you can, thanks!
 
-### Components
-Summary stat cards (4) · Filter selects (Status, Flag type) · Search input · Secondary button "Export CSV" · Table with Table rows, Status badges, Flag chips · Pagination.
+If a friend paid: cards read "You owe Alex SGD 19.79" and the friend cards are greyed (no messages needed).
 
-### Table columns
-| Column | Content | Notes |
-|---|---|---|
-| ID | `#0042` | Mono |
-| Employee | Name | |
-| Vendor | Text | Truncate with ellipsis |
-| Date | `YYYY-MM-DD` | |
-| Amount | `72.40` + currency | Mono, right-aligned |
-| Category | Text | |
-| Status | Status badge | |
-| Flags | Flag chips (max 2 shown, then "+1") | |
-
-Default sort: **flagged first, then newest** — so risky claims are at the top.
-
-### Flag type filter options
-All · Any flag · No flags · Duplicate · Over limit · Date issue · Missing field · Disallowed category · Low confidence
-
-### States
-| State | What the user sees |
-|---|---|
-| **Default** | Full table, flagged rows first. |
-| **Filtered** | Filter select shows chosen value; "Clear filters" link appears; summary text "Showing 5 of 50". |
-| **Row hover** | Row background `surface-alt`; cursor pointer. |
-| **Row clicked** | Opens Screen 3 side panel. |
-| **Empty (no claims)** | Illustration/icon + "No claims yet. Submitted claims will appear here." |
-| **Empty (filter matches none)** | "No claims match these filters." + [Clear filters]. |
-| **Exporting** | Toast "Exported 5 claims to CSV" (export respects current filter). |
+States: **copied** (button → "Copied ✓" for 2 s) · **saved** (toast "Split saved — Alex and Bea owe you SGD 39.57" → Balances).
 
 ---
 
-## 5. Prototype flows to wire up
+## 7. Balances
 
-Create two **Flows** (Figma prototype starting points) so you can demo each user's journey:
+**Stories:** B1, B2 · **Purpose:** who owes whom; mark as paid.
 
-1. **Employee — happy path:** Screen 1 (empty) → file selected → loading → Screen 2 (clean) → Submit → toast → Screen 1.
-2. **Employee — flagged path:** Screen 1 → loading → Screen 2 (low confidence + over limit) → edit a field → Submit with note.
-3. **Reviewer:** Screen 4 → filter "Over limit" → click row → Screen 3 (flagged) → Reject → enter reason → Confirm → back to Screen 4 with status updated.
+```
+┌────────────────────────────┐
+│ Balances                   │
+│ Owed to you   SGD 64.36    │
+│ You owe       SGD 12.00    │
+│ ─────────────────────────  │
+│ (A) Alex   owes you  17.39 >│
+│ (B) Bea    owes you  46.97 >│
+│ (C) Chen   you owe   12.00 >│
+│ ▸ Settled (6)              │ ← collapsed history
+└────────────────────────────┘
+```
+Tap a friend → **Friend detail**: list of bills (date, vendor, their items, amount), net total, [Copy reminder] and [Mark all as paid]. Swipe a single bill → Mark paid.
 
-Interaction defaults: Smart Animate, ease-out, 250–300 ms. Side panel: "Move in" from right, with an overlay (black 30%).
+States: **all settled** ("You're all square 🎉") · **confirm settle** (bottom sheet "Mark SGD 46.97 from Bea as paid?" [Cancel] [Mark paid]) · **settled** (row moves to Settled with date).
 
 ---
 
-## 6. Build checklist
+## 8. Spending
 
-- [ ] Colour and text styles created
-- [ ] Components built with variants (section 0)
-- [ ] Screen 1 — all 6 states
-- [ ] Screen 2 — clean, flagged, low-confidence, validation error
-- [ ] Screen 3 — flagged, clean, reject-with-reason, decided
-- [ ] Screen 4 — default, filtered, empty
-- [ ] 3 prototype flows wired
-- [ ] Export key frames as PNG for the README (Phase 6)
+**Stories:** T2, T3, T5 · **Purpose:** where your money goes (your share only).
 
-> **Note on the Streamlit build (Phase 4):** Streamlit has fewer layout options than Figma (e.g. no true side drawer). The real app will use the closest equivalent — an expander or a detail section below the table. Note these differences in the README: the gap between ideal design and the shipped constraint is a good interview talking point.
+```
+┌────────────────────────────┐
+│ Spending      [Dec 2026 ▾] │
+│ SGD 412.80                 │
+│ ┌──── donut by category ──┐│
+│ └─────────────────────────┘│
+│ Budgets                    │
+│ Meals      342.10 / 300  ⚠ │ ← over: warning colour + "42.10 over"
+│ Transport   88.40 / 150    │
+│ Groceries   62.00 / 200    │
+│ Top places                 │
+│ Pasta Bar 3× ......  58.20 │
+│ Grab 9× ...........  88.40 │
+│ [ Export CSV ]             │
+└────────────────────────────┘
+```
+States: **no data this month** ("Nothing logged in December yet") · **over budget** · **foreign-currency note** ("2 receipts in other currencies not included").
+
+---
+
+## 9. Prototype flows
+
+1. **Just me:** Home → Scan → Reading → Review (clean) → Just me → Continue → toast → Home.
+2. **Split at dinner (main demo):** Home → Scan → Review → Split → Who's there (pick 3, You paid) → Assign (incl. one shared item) → Shares → Copy message → Save → Balances.
+3. **Get paid back:** Balances → Bea → Mark all as paid → confirm → Balances (Bea in Settled).
+4. **Something's off:** Review with "doesn't add up" warning → edit an item price → warning clears.
+
+Interactions: Smart Animate 250 ms ease-out; bottom sheets slide up with 40% black overlay; "Copied ✓" uses a 2 s After-delay.
+
+---
+
+## 10. Build checklist
+
+- [ ] Colour, type and person-colour styles
+- [ ] Components with variants (section 0)
+- [ ] Screens 1–8 with their states
+- [ ] 4 prototype flows wired
+- [ ] Export key frames as PNG for the README
+
+> **Note for the Streamlit build (Phase 4):** Streamlit can't do a native bottom tab bar, swipe gestures or bottom sheets. The app will use the closest equivalents (top tabs or a sidebar, buttons instead of swipes, expanders instead of sheets). Record these gaps in the README — "ideal design vs shipped constraint" is a good interview talking point.

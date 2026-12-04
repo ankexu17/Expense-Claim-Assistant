@@ -83,7 +83,8 @@ Originally this was a B2B expense-claim tool for finance teams (claim review, ex
   - Observed: with the new prompt the model returned low_confidence=false even though the vendor was hidden (null). Don't rely on low_confidence alone; the missing-field check covers it.
   - Ground-truth convention: leave a field blank when it is unreadable on the receipt (e.g. vendor covered), so a `null` from the model counts as correct.
   - v2 prompt idea to test only if evaluation shows date errors: Singapore receipts are day-first (DD/MM/YY).
-- [ ] Phase 3 — Rules (old claim-policy draft in policy.py / policy.yaml / tests/test_policy.py / scripts/check_receipts.py committed for history, to be replaced)
+- [~] Phase 3 — Rules built 2026-12-04: splitter.py (charges = total − items, shared proportionally; largest-remainder rounding once at the end; ties to first-listed person; debts_from_split), checks.py + budgets.yaml (missing fields, future date, foreign currency, does-not-add-up with 1-cent tolerance, duplicates, low confidence, monthly budgets), scripts/split_receipt.py terminal demo; old claim-policy code removed. Real receipt splits to 17.39 / 22.18 / 19.79 = 59.36. Committed 2026-12-04; awaiting user review.
+  - Dropped from the old claim rules: claim period / max receipt age, disallowed categories.
 - [ ] Phase 4 — Streamlit app
 - [ ] Phase 5 — Evaluation
 - [ ] Phase 6 — Deploy

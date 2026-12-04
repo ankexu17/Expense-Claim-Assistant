@@ -1,0 +1,14 @@
+# Personal settings — read by checks.py. Edit these numbers to suit you.
+# NOTE: illustrative example values.
+
+currency: SGD   # home currency; receipts in other currencies are flagged, not converted
+
+# Monthly budget per category, counting only YOUR share of split bills.
+# Spending exactly AT the budget is fine; anything above it is flagged.
+# Categories not listed have no budget.
+monthly_budgets:
+  meals: 300.00
+  transport: 150.00
+  groceries: 200.00
+  shopping: 200.00
+  entertainment: 100.00

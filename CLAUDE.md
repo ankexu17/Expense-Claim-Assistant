@@ -76,9 +76,11 @@ Originally this was a B2B expense-claim tool for finance teams (claim review, ex
 - Interview talking points: trade-offs, limitations, what to build next.
 
 ## Progress
-- [~] Phase 1 — Rewritten for the personal app and committed 2026-12-04 (requirements.md, process-map.md [renamed from claim-review-process.md], figma-spec.md mobile); awaiting user review; not yet pushed.
-  - Category list proposed in requirements F3 (adds groceries, shopping) — confirm in Phase 2.
-- [~] Phase 2 — Main-field extraction committed and pushed (d85ad5e), tested on a real receipt. Line items still to add.
+- [~] Phase 1 — Rewritten for the personal app and committed 2026-12-04 (requirements.md, process-map.md [renamed from claim-review-process.md], figma-spec.md mobile); pushed (950c982); awaiting user review.
+  - Categories (confirmed 2026-12-04): meals, transport, groceries, shopping, entertainment, accommodation, other.
+- [~] Phase 2 — Main-field extraction committed and pushed (d85ad5e). Line items, subtotal, service charge, tax and other_charges added 2026-12-04 (prompt v1 redefined); real receipt extracted correctly and items + charges reconcile to the total; committed 2026-12-04.
+  - Extraction rules: every line with its own price is an item; unpriced modifier lines are skipped; tax/service only when added on top (null if 'GST incl.'); discounts/rounding/fees go in other_charges (discounts negative).
+  - Observed: with the new prompt the model returned low_confidence=false even though the vendor was hidden (null). Don't rely on low_confidence alone; the missing-field check covers it.
   - Ground-truth convention: leave a field blank when it is unreadable on the receipt (e.g. vendor covered), so a `null` from the model counts as correct.
   - v2 prompt idea to test only if evaluation shows date errors: Singapore receipts are day-first (DD/MM/YY).
 - [ ] Phase 3 — Rules (old claim-policy draft in policy.py / policy.yaml / tests/test_policy.py / scripts/check_receipts.py committed for history, to be replaced)

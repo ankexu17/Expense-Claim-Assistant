@@ -7,7 +7,7 @@ Flow:
   4. Validate the JSON with pydantic.
   5. If the reply is malformed, retry ONCE, telling the model what was wrong.
   6. If it is still malformed, return empty fields with low_confidence=True
-     so the employee can type the details in by hand.
+     so the user can type the details in by hand.
 """
 
 import datetime
@@ -22,7 +22,8 @@ import llm_client
 
 PROMPTS_DIR = Path(__file__).parent / "prompts"
 
-CATEGORIES = ["meals", "transport", "accommodation", "office supplies", "entertainment", "other"]
+CATEGORIES = ["meals", "transport", "groceries", "shopping", "entertainment", "accommodation", "other"]
+Category = Literal["meals", "transport", "groceries", "shopping", "entertainment", "accommodation", "other"]
 
 MIME_TYPES = {
     ".jpg": "image/jpeg",
@@ -34,6 +35,22 @@ MIME_TYPES = {
 MAX_ATTEMPTS = 2  # first try + one retry
 
 
+class LineItem(BaseModel):
+    """One priced line on the receipt, e.g. 'Pink Salmon  18.50'."""
+
+    name: str
+    quantity: int = Field(default=1, ge=1)
+    # The amount printed on the line (already multiplied by quantity), not a unit price.
+    price: Decimal
+
+
+class Charge(BaseModel):
+    """An extra amount added on top of the items, e.g. a delivery fee. Discounts are negative."""
+
+    name: str
+    amount: Decimal
+
+
 class ReceiptData(BaseModel):
     """The fields we want from every receipt. None means 'could not read it'."""
 
@@ -43,8 +60,18 @@ class ReceiptData(BaseModel):
     # Decimal, not float: money must not pick up float rounding errors (0.1 + 0.2 != 0.3).
     total_amount: Optional[Decimal] = Field(default=None, ge=0)
     currency: Optional[str] = Field(default=None, pattern=r"^[A-Z]{3}$")  # ISO 4217, e.g. SGD
-    category: Literal["meals", "transport", "accommodation", "office supplies", "entertainment", "other"] = "other"
+    category: Category = "other"
     low_confidence: bool = False
+
+    # Itemised part — used for bill splitting. Non-itemised receipts (e.g. a taxi
+    # ride) just have an empty list and null charges.
+    line_items: list[LineItem] = []
+    subtotal: Optional[Decimal] = None
+    # Only charges ADDED ON TOP of the items. If a receipt says "prices include GST",
+    # tax stays null — otherwise the split would charge GST twice.
+    service_charge: Optional[Decimal] = None
+    tax: Optional[Decimal] = None
+    other_charges: list[Charge] = []  # delivery fees, discounts (negative), rounding
 
     # Small, safe clean-ups so trivial formatting differences ("Meals", " sgd")
     # don't count as a malformed reply. Anything bigger fails validation.

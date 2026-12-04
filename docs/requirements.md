@@ -77,7 +77,7 @@ Design consequence: the app is **single-user with no logins**. Everything a frie
 | **Extraction** | | |
 | F1 | Accept camera photos and JPG, PNG, PDF uploads. | C1 |
 | F2 | LLM returns JSON: `vendor`, `date` (ISO 8601), `total_amount`, `currency` (ISO 4217), `category`, `low_confidence`, `line_items` (name, quantity, price), `subtotal`, `service_charge`, `tax`, `other_charges` (fees/discounts, may be negative). | C2, C3 |
-| F3 | `category` ∈ {meals, transport, accommodation, office supplies, entertainment, groceries, shopping, other}. *(Final list confirmed in Phase 2.)* | C2 |
+| F3 | `category` ∈ {meals, transport, groceries, shopping, entertainment, accommodation, other}. | C2 |
 | F4 | Validate with pydantic; retry once with the error; on second failure fall back to manual entry. | C4 |
 | F5 | Prompts are versioned files; the version is stored with each extraction. | — |
 | **Splitting (deterministic Python)** | | |

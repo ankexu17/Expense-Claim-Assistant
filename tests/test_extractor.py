@@ -68,7 +68,7 @@ def test_non_iso_date_fails_validation_and_retries(monkeypatch):
 
 
 def test_two_bad_replies_fall_back_to_manual_entry(monkeypatch):
-    fake, calls = fake_llm(["nope", '{"category": "groceries"}'])
+    fake, calls = fake_llm(["nope", '{"category": "pets"}'])
     monkeypatch.setattr(llm_client, "generate_json", fake)
 
     result = extractor.extract_receipt(b"img", "receipt.pdf")
@@ -96,3 +96,55 @@ def test_nulls_are_allowed_for_unreadable_fields(monkeypatch):
 def test_unsupported_file_type_is_rejected():
     with pytest.raises(ValueError, match="Unsupported file type"):
         extractor.extract_receipt(b"x", "receipt.gif")
+
+
+# ---------- line items (bill splitting) ----------
+
+ITEMISED_REPLY = """{
+  "vendor": "Pasta Bar", "date": "2025-12-14", "total_amount": 59.36,
+  "currency": "SGD", "category": "meals", "low_confidence": false,
+  "line_items": [
+    {"name": "Puttanesca", "quantity": 1, "price": 14.50},
+    {"name": "Pink Salmon", "quantity": 1, "price": 18.50},
+    {"name": "Creamy Chicken", "quantity": 1, "price": 16.50}
+  ],
+  "subtotal": 54.45, "service_charge": 4.95, "tax": 4.91,
+  "other_charges": [{"name": "Rounding", "amount": -0.01}]
+}"""
+
+
+def test_line_items_and_charges_are_parsed(monkeypatch):
+    fake, _ = fake_llm([ITEMISED_REPLY])
+    monkeypatch.setattr(llm_client, "generate_json", fake)
+
+    data = extractor.extract_receipt(b"img", "receipt.jpg").data
+
+    assert [item.name for item in data.line_items] == ["Puttanesca", "Pink Salmon", "Creamy Chicken"]
+    assert sum(item.price for item in data.line_items) == Decimal("49.50")
+    assert data.service_charge == Decimal("4.95")
+    assert data.tax == Decimal("4.91")
+    assert data.other_charges[0].amount == Decimal("-0.01")  # discounts/rounding can be negative
+
+
+def test_receipt_without_items_defaults_to_empty(monkeypatch):
+    # GOOD_REPLY has no line_items / charges at all (e.g. a taxi receipt).
+    fake, _ = fake_llm([GOOD_REPLY])
+    monkeypatch.setattr(llm_client, "generate_json", fake)
+
+    data = extractor.extract_receipt(b"img", "receipt.jpg").data
+
+    assert data.line_items == []
+    assert data.service_charge is None and data.tax is None
+
+
+def test_zero_quantity_fails_validation_and_retries(monkeypatch):
+    bad = ITEMISED_REPLY.replace('"quantity": 1, "price": 14.50', '"quantity": 0, "price": 14.50')
+    fake, _ = fake_llm([bad, ITEMISED_REPLY])
+    monkeypatch.setattr(llm_client, "generate_json", fake)
+
+    assert extractor.extract_receipt(b"img", "receipt.jpg").attempts == 2
+
+
+def test_dropped_category_is_rejected():
+    with pytest.raises(ValueError):
+        extractor.parse_response(GOOD_REPLY.replace("Meals", "office supplies"))
